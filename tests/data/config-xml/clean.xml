@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config>
+    <global>
+        <events>
+            <catalog_product_save_after>
+                <observers>
+                    <foo_bar_clean_observer>
+                        <class>foo_bar/observer</class>
+                        <method>onSave</method>
+                    </foo_bar_clean_observer>
+                </observers>
+            </catalog_product_save_after>
+        </events>
+    </global>
+</config>

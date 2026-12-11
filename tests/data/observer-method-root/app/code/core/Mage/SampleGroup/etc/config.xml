@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<config>
+    <global>
+        <models>
+            <samplegroup>
+                <class>Mage_SampleGroup_Model</class>
+            </samplegroup>
+        </models>
+    </global>
+</config>

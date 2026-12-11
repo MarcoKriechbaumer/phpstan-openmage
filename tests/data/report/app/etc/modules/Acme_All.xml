@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config>
+    <modules>
+        <Acme_Shop>
+            <active>true</active>
+            <codePool>local</codePool>
+        </Acme_Shop>
+        <!-- <Acme_Shop><active>false</active></Acme_Shop> -->
+        <Acme_Old>
+            <codePool>local</codePool>
+            <active>false</active>
+        </Acme_Old>
+    </modules>
+</config>

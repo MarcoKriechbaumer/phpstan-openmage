@@ -1,0 +1,72 @@
+{
+    "name": "corecommerce/phpstan-openmage",
+    "description": "PHPStan rules for OpenMage / Magento 1 modules: N+1 load() detection, removed core class and method usage, hardcoded store IDs, direct and interpolated SQL, and unguarded frontend writes.",
+    "type": "phpstan-extension",
+    "license": "OSL-3.0",
+    "keywords": [
+        "openmage",
+        "magento1",
+        "magento-lts",
+        "phpstan",
+        "phpstan-extension",
+        "static-analysis"
+    ],
+    "authors": [
+        {
+            "name": "Marco Kriechbaumer",
+            "homepage": "https://corecommerce.ge"
+        }
+    ],
+    "homepage": "https://github.com/MarcoKriechbaumer/phpstan-openmage",
+    "support": {
+        "issues": "https://github.com/MarcoKriechbaumer/phpstan-openmage/issues",
+        "source": "https://github.com/MarcoKriechbaumer/phpstan-openmage"
+    },
+    "require": {
+        "php": ">=8.1",
+        "ext-dom": "*",
+        "phpstan/phpstan": "^2.0",
+        "nette/neon": "^3.4 || ^4.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5 || ^13.4",
+        "phpstan/phpstan-strict-rules": "^2.0"
+    },
+    "suggest": {
+        "phpstan/extension-installer": "Loads extension.neon automatically; otherwise include it in your phpstan.neon by hand."
+    },
+    "autoload": {
+        "psr-4": {
+            "CoreCommerce\\PHPStanOpenMage\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CoreCommerce\\PHPStanOpenMage\\Tests\\": "tests/"
+        }
+    },
+    "bin": [
+        "bin/check-config-classes",
+        "bin/check-templates",
+        "bin/openmage-report"
+    ],
+    "extra": {
+        "phpstan": {
+            "includes": [
+                "extension.neon"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --no-progress"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

@@ -1,0 +1,14 @@
+# Self-analysis config for this package's own src/ and tests/ code.
+# Not shipped to consumers - config/*.neon + extension.neon are the public
+# interface. This file only runs in this repo's own CI.
+includes:
+    - extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+        - tests
+    excludePaths:
+        - tests/data/*
+    treatPhpDocTypesAsCertain: false

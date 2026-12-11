@@ -1,0 +1,57 @@
+# Registry of the pre-1.6 resource group names OpenMage declared with
+# <deprecatedNode>, used by bin/check-config-classes (finding kind
+# "deprecatedNode"). Not a PHPStan parameter: <rewrite> and <entities> live in
+# config.xml, which PHPStan never reads.
+#
+# Taken from OpenMage/magento-lts v20.16.0, the last release that declares
+# them: 42 core resource groups, each with <deprecatedNode> naming its old
+# group (old node => current node). OpenMage removed <deprecatedNode> in
+# 20.17.0 (magento-lts PR #5327), so this list never changes again. Generated
+# with
+#   php tools/generate-deprecated-nodes.php <v20.16.0-root>
+#
+parameters:
+    openmage:
+        deprecatedNodes:
+            'admin_mysql4': 'admin_resource'
+            'adminhtml_mysql4': 'adminhtml_resource'
+            'adminnotification_mysql4': 'adminnotification_resource'
+            'api_mysql4': 'api_resource'
+            'bundle_mysql4': 'bundle_resource'
+            'catalog_resource_eav_mysql4': 'catalog_resource'
+            'catalogindex_mysql4': 'catalogindex_resource'
+            'cataloginventory_mysql4': 'cataloginventory_resource'
+            'catalogrule_mysql4': 'catalogrule_resource'
+            'catalogsearch_mysql4': 'catalogsearch_resource'
+            'checkout_mysql4': 'checkout_resource'
+            'cms_mysql4': 'cms_resource'
+            'cron_mysql4': 'cron_resource'
+            'customer_mysql4': 'customer_resource'
+            'dataflow_mysql4': 'dataflow_resource'
+            'directory_mysql4': 'directory_resource'
+            'downloadable_mysql4': 'downloadable_resource'
+            'eav_mysql4': 'eav_resource'
+            'giftmessage_mysql4': 'giftmessage_resource'
+            'index_mysql4': 'index_resource'
+            'install_mysql4': 'install_resource'
+            'log_mysql4': 'log_resource'
+            'media_file': 'media_resource'
+            'newsletter_mysql4': 'newsletter_resource'
+            'paygate_mysql4': 'paygate_resource'
+            'paypal_mysql4': 'paypal_resource'
+            'paypaluk_mysql4': 'paypaluk_resource'
+            'productalert_mysql4': 'productalert_resource'
+            'rating_mysql4': 'rating_resource'
+            'reports_mysql4': 'reports_resource'
+            'review_mysql4': 'review_resource'
+            'rss_mysql4': 'rss_resource'
+            'rule_mysql4': 'rule_resource'
+            'sales_mysql4': 'sales_resource'
+            'salesrule_mysql4': 'salesrule_resource'
+            'shipping_mysql4': 'shipping_resource'
+            'sitemap_mysql4': 'sitemap_resource'
+            'tag_mysql4': 'tag_resource'
+            'tax_mysql4': 'tax_resource'
+            'weee_mysql4': 'weee_resource'
+            'widget_mysql4': 'widget_resource'
+            'wishlist_mysql4': 'wishlist_resource'

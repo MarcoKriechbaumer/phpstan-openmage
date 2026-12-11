@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<config>
+    <global>
+        <models>
+            <salesrule_mysql4>
+                <class>Foo_Bar_Model_Resource</class>
+                <rewrite>
+                    <rule_collection>Foo_Bar_Model_Rule_Collection</rule_collection>
+                    <rule>Foo_Bar_Model_Rule</rule>
+                </rewrite>
+                <entities>
+                    <rule_extra>
+                        <table>foo_bar_rule_extra</table>
+                    </rule_extra>
+                </entities>
+            </salesrule_mysql4>
+            <salesrule_resource>
+                <rewrite>
+                    <rule_collection>Foo_Bar_Model_Rule_Collection</rule_collection>
+                </rewrite>
+            </salesrule_resource>
+            <foo_bar_mysql4>
+                <rewrite>
+                    <item>Foo_Bar_Model_Item</item>
+                </rewrite>
+            </foo_bar_mysql4>
+        </models>
+    </global>
+</config>

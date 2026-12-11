@@ -1,0 +1,79 @@
+includes:
+    - config/deprecations.neon
+    - config/removed-classes.neon
+    - config/removed-methods.neon
+
+parametersSchema:
+    openmage: structure([
+        removedAliases: arrayOf(string(), string())
+        removedClasses: arrayOf(string(), string())
+        removedMethods: arrayOf(string(), string())
+    ])
+
+services:
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\NoLoadInForeachRule
+        tags:
+            - phpstan.rules.rule
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\RemovedFactoryAliasRule
+        arguments:
+            removedAliases: %openmage.removedAliases%
+        tags:
+            - phpstan.rules.rule
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\RemovedClassRule
+        arguments:
+            removedClasses: %openmage.removedClasses%
+        tags:
+            - phpstan.rules.rule
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\RemovedMethodRule
+        arguments:
+            removedMethods: %openmage.removedMethods%
+        tags:
+            - phpstan.rules.rule
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\HardcodedStoreIdRule
+        tags:
+            - phpstan.rules.rule
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\HardcodedStoreIdStaticCallRule
+        tags:
+            - phpstan.rules.rule
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\DirectSqlOutsideResourceRule
+        tags:
+            - phpstan.rules.rule
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\InterpolatedSqlRule
+        tags:
+            - phpstan.rules.rule
+
+    # Records how local variables were built, for InterpolatedSqlRule.
+    -
+        class: CoreCommerce\PHPStanOpenMage\Parser\AssignedExpressionsVisitor
+        tags:
+            - phpstan.parser.richParserNodeVisitor
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Type\CoreResourceFactoryReturnTypeExtension
+        tags:
+            - phpstan.broker.dynamicStaticMethodReturnTypeExtension
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Collectors\FrontendActionCollector
+        tags:
+            - phpstan.collector
+
+    -
+        class: CoreCommerce\PHPStanOpenMage\Rules\UnguardedFrontendWriteRule
+        tags:
+            - phpstan.rules.rule

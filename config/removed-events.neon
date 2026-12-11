@@ -1,0 +1,34 @@
+# Registry of events OpenMage core no longer dispatches, used by
+# bin/check-config-classes (finding kind "removedEvent"). Not a PHPStan
+# parameter: observers live in config.xml, which PHPStan never reads.
+#
+# Generated from OpenMage/magento-lts v19.4.0 -> v20.19.5 with
+#   tools/update-registries.sh --rebuild v20.19.5
+# which compares v19.4.0 with every 20.x release in turn
+# (php tools/generate-removed-events.php <v19.4.0-root> <release-root> 19.4.0 <release> <registry>).
+# "Removed in X" is the first release that no longer dispatches the event.
+# An event counts as removed when 19.4.0 dispatches it by a literal name and
+# 20.19.5 has no trace of it: no dispatchEvent() with that name, no built
+# event name ('prefix_' . $x, or $this->_eventPrefix . '_prepare_form' with
+# the _eventPrefix values of the dispatching class and its subclasses) that
+# matches it, no PHP string literal outside setup scripts holding it.
+# Observers in core's own config.xml do not count, core kept some for events
+# of modules it removed. Check new entries against both trees before
+# merging a registry update.
+#
+# A note can be edited by hand, e.g. "Removed in 20.20.0. Renamed to
+# foo_bar_after, observe that instead.": the generator keeps every note that
+# is not one of its own sentences for as long as the event stays removed. Start
+# it with "Removed in X." like the generated ones, the release is read from it.
+#
+# Events of a removed module come back when the module is reinstalled as a
+# separate package (e.g. openmage/module-mage-sendfriend); add such findings
+# to the baseline.
+#
+parameters:
+    openmage:
+        removedEvents:
+            'before_save_message_queue': 'Removed in 20.0.1. Dispatched by Mage_XmlConnect, which is no longer part of core.'
+            'enterprise_giftcardaccount_add': 'Removed in 20.0.1. Dispatched by Mage_XmlConnect, which is no longer part of core.'
+            'poll_vote_add': 'Removed in 20.1.0. Dispatched by Mage_Poll, which is no longer part of core.'
+            'sendfriend_product': 'Removed in 20.11.0. Dispatched by Mage_Sendfriend, which is no longer part of core.'

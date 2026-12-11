@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config>
+    <global>
+        <models>
+            <salesrule_resource>
+                <entities>
+                    <rule_extra>
+                        <table>foo_bar_rule_extra</table>
+                    </rule_extra>
+                </entities>
+            </salesrule_resource>
+        </models>
+    </global>
+</config>

@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<config>
+    <global>
+        <models>
+            <foo_bar>
+                <class>Mage_Admin_Model_Mysql4</class>
+            </foo_bar>
+        </models>
+        <events>
+            <catalog_product_save_after>
+                <observers>
+                    <foo_bar_alias_observer>
+                        <class>foo_bar/removed_alias_observer</class>
+                        <method>onSave</method>
+                    </foo_bar_alias_observer>
+                    <foo_bar_direct_observer>
+                        <class>Mage_Removed_Direct_Observer</class>
+                        <method>onSave</method>
+                    </foo_bar_direct_observer>
+                    <foo_bar_clean_observer>
+                        <class>foo_bar/observer</class>
+                        <method>onSave</method>
+                    </foo_bar_clean_observer>
+                </observers>
+            </catalog_product_save_after>
+        </events>
+    </global>
+</config>

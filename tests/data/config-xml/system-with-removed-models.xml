@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<config>
+    <sections>
+        <foo_bar translate="label">
+            <frontend_model>samplegroup/gone_section_block</frontend_model>
+            <groups>
+                <general translate="label">
+                    <frontend_model>samplegroup/gone_group_block</frontend_model>
+                    <fields>
+                        <mode translate="label">
+                            <frontend_type>select</frontend_type>
+                            <source_model>samplegroup/gone_source::toOptionArray</source_model>
+                        </mode>
+                        <kept translate="label">
+                            <frontend_type>select</frontend_type>
+                            <source_model>samplegroup/kept_source</source_model>
+                            <backend_model>samplegroup/kept_backend</backend_model>
+                            <frontend_model>samplegroup/kept_renderer</frontend_model>
+                        </kept>
+                        <secret translate="label">
+                            <frontend_type>text</frontend_type>
+                            <backend_model>other_group/gone_backend</backend_model>
+                            <frontend_model>Mage_SampleGroup_Block_Literal_Gone</frontend_model>
+                        </secret>
+                        <literal translate="label">
+                            <source_model>mage_samplegroup_model_literal_gone</source_model>
+                        </literal>
+                        <empty translate="label">
+                            <source_model></source_model>
+                        </empty>
+                        <nested type="group">
+                            <fields>
+                                <inner translate="label">
+                                    <source_model>samplegroup/gone_source</source_model>
+                                </inner>
+                            </fields>
+                        </nested>
+                        <block_as_model translate="label">
+                            <source_model>samplegroup/gone_block</source_model>
+                        </block_as_model>
+                    </fields>
+                </general>
+            </groups>
+        </foo_bar>
+    </sections>
+</config>

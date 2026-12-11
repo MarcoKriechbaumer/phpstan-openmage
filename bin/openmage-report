@@ -1,0 +1,178 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use CoreCommerce\PHPStanOpenMage\OpenMageVersion;
+use CoreCommerce\PHPStanOpenMage\Report\Comparison;
+use CoreCommerce\PHPStanOpenMage\Report\ReportBuilder;
+use CoreCommerce\PHPStanOpenMage\Report\ReportWriter;
+use CoreCommerce\PHPStanOpenMage\Report\TerminalSummary;
+
+(static function (array $argv): void {
+    // Composer's bin proxy names the project's autoloader. Without it (bin/
+    // called directly) a standalone checkout's own vendor/ comes first; with
+    // it, a symlinked path repository must not load the checkout's vendor/.
+    $autoloadCandidates = array_filter([
+        $GLOBALS['_composer_autoload_path'] ?? null,
+        __DIR__ . '/../vendor/autoload.php',      // standalone checkout
+        __DIR__ . '/../../../autoload.php',        // installed as a composer dependency
+    ]);
+
+    $autoloadPath = null;
+    foreach ($autoloadCandidates as $candidate) {
+        if (is_file($candidate)) {
+            $autoloadPath = $candidate;
+            break;
+        }
+    }
+
+    if ($autoloadPath === null) {
+        fwrite(STDERR, "Could not find vendor/autoload.php. Run \"composer install\" first.\n");
+        exit(1);
+    }
+
+    require $autoloadPath;
+
+    $usage = <<<HELP
+Usage: openmage-report <phpstan-result.json> --root=<magento-root>
+       [--check=<file>]... [--baseline=<findings.csv>] [--out=<dir>]
+       [--title=<text>] [--all]
+
+Builds a report from `phpstan analyse --error-format=json` output:
+report.html (filter, search, new findings marked), findings.csv and
+REPORT.md in --out (default: the current directory), plus an overview on
+the terminal.
+
+Reported are this package's openmage.* findings and the few generic
+PHPStan findings that are real bugs often enough (variable.undefined,
+arguments.count, class.notFound on extends/implements,
+staticMethod.notFound on parent::). Findings in modules switched off in
+app/etc/modules are listed separately. The owner of a finding is the
+vendor from its path (app/code/<pool>/<Vendor>/).
+
+--root=<dir>        Magento root, to read the code lines and app/etc/modules
+--check=<file>      JSON of check-config-classes or check-templates
+                    (--format=json), repeatable
+--baseline=<file>   findings.csv of an earlier run: marks new findings and
+                    lists the gone ones (matched by rule, file and code line)
+--all               list every new / gone finding on the terminal, not the
+                    first 5 per rule
+--title=<text>      report title
+--installed-version=<x.y.z>
+                    OpenMage version of the shop (default: read from
+                    <root>/app/Mage.php). Findings whose message names a
+                    newer release are marked as breaking only on upgrade
+
+Exit code 0, or 1 on a usage or read error.
+
+HELP;
+
+    $resultFile = null;
+    $root = null;
+    $checkFiles = [];
+    $baselineFile = null;
+    $outDir = getcwd() ?: '.';
+    $title = 'phpstan-openmage report';
+    $listAll = false;
+    $installedVersion = null;
+
+    foreach (array_slice($argv, 1) as $arg) {
+        if ($arg === '-h' || $arg === '--help') {
+            fwrite(STDOUT, $usage);
+            exit(0);
+        }
+
+        if ($arg === '--all') {
+            $listAll = true;
+        } elseif (str_starts_with($arg, '--root=')) {
+            $root = rtrim(substr($arg, 7), '/');
+        } elseif (str_starts_with($arg, '--check=')) {
+            $checkFiles[] = substr($arg, 8);
+        } elseif (str_starts_with($arg, '--baseline=')) {
+            $baselineFile = substr($arg, 11);
+        } elseif (str_starts_with($arg, '--out=')) {
+            $outDir = rtrim(substr($arg, 6), '/');
+        } elseif (str_starts_with($arg, '--installed-version=') && OpenMageVersion::isValid(substr($arg, 20))) {
+            $installedVersion = substr($arg, 20);
+        } elseif (str_starts_with($arg, '--title=')) {
+            $title = substr($arg, 8);
+        } elseif (!str_starts_with($arg, '-') && $resultFile === null) {
+            $resultFile = $arg;
+        } else {
+            fwrite(STDERR, "Unknown argument: $arg\n\n" . $usage);
+            exit(1);
+        }
+    }
+
+    if ($resultFile === null || $root === null) {
+        fwrite(STDERR, $usage);
+        exit(1);
+    }
+
+    $readJson = static function (string $file): array {
+        $decoded = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+        if (!is_array($decoded)) {
+            fwrite(STDERR, "Cannot read JSON from $file\n");
+            exit(1);
+        }
+
+        return $decoded;
+    };
+
+    try {
+        // Read before findings.csv is rewritten: the baseline may be that file.
+        $baseline = $baselineFile !== null ? ReportWriter::readCsv($baselineFile) : null;
+
+        $builder = new ReportBuilder($root, $installedVersion ?? OpenMageVersion::detect($root));
+        $rows = $builder->fromPhpstan($readJson($resultFile));
+        foreach ($checkFiles as $checkFile) {
+            $rows = [...$rows, ...$builder->fromCheck($readJson($checkFile))];
+        }
+
+        usort($rows, ReportWriter::sorter($rows));
+        $inactiveModules = $builder->inactiveModules();
+        $comparison = $baseline !== null ? Comparison::compare($rows, $baseline) : null;
+        // PHP ignores TZ; honour it, so a container can pass the host's zone.
+        $timezone = getenv('TZ');
+        if (is_string($timezone) && $timezone !== '' && in_array($timezone, timezone_identifiers_list(), true)) {
+            date_default_timezone_set($timezone);
+        }
+
+        $generated = date('Y-m-d H:i');
+
+        if (!is_dir($outDir) && !mkdir($outDir, 0777, true)) {
+            throw new RuntimeException("Cannot create $outDir");
+        }
+
+        ReportWriter::writeCsv("$outDir/findings.csv", $rows);
+        file_put_contents("$outDir/REPORT.md", ReportWriter::markdown($title, $generated, $rows, $inactiveModules));
+        file_put_contents("$outDir/report.html", ReportWriter::html(
+            $title,
+            $generated,
+            $baselineFile !== null ? basename($baselineFile) : null,
+            $rows,
+            $comparison->newIndexes ?? [],
+            $comparison->gone ?? [],
+            $inactiveModules,
+            $builder->installedVersion,
+        ));
+    } catch (RuntimeException $exception) {
+        fwrite(STDERR, $exception->getMessage() . "\n");
+        exit(1);
+    }
+
+    $colour = stream_isatty(STDOUT) && getenv('NO_COLOR') === false;
+    fwrite(STDOUT, TerminalSummary::render(
+        $title,
+        $generated,
+        $rows,
+        $inactiveModules,
+        $comparison,
+        $baselineFile,
+        $listAll,
+        $colour,
+        $builder->installedVersion,
+    ));
+    fwrite(STDOUT, "\n" . ($colour ? "\033[1mRead:\033[0m " : 'Read: ') . realpath("$outDir/report.html") . "  (also REPORT.md, findings.csv)\n");
+})($argv);

@@ -1,0 +1,16 @@
+# Registry of factory aliases removed from OpenMage core.
+#
+# Defined relative to a version delta (e.g. baseline 19.4 -> target 20.x).
+# Key   = the removed factory alias as used in Mage::getModel('...') etc.
+# Value = human-readable note shown in the PHPStan finding.
+#
+# Example (illustrative only, NOT seeded - replace once the delta is fixed):
+#
+# parameters:
+#     openmage:
+#         removedAliases:
+#             'catalog/convert_adapter_product': 'Removed in 20.x. Use the ImportExport flow instead.'
+#
+parameters:
+    openmage:
+        removedAliases: []

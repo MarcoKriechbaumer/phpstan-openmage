@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<config>
+    <global>
+        <models>
+            <foo_ext>
+                <class>Foo_Ext_Model</class>
+            </foo_ext>
+        </models>
+        <events>
+            <ext_event>
+                <observers>
+                    <ext_missing>
+                        <class>Foo_Ext_Model_Observer</class>
+                        <method>extMetod</method>
+                    </ext_missing>
+                </observers>
+            </ext_event>
+        </events>
+    </global>
+</config>

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<config>
+    <crontab>
+        <jobs>
+            <foo_bar_removed_alias>
+                <schedule><cron_expr>0 * * * *</cron_expr></schedule>
+                <run><model>foo_bar/removed_model::run</model></run>
+            </foo_bar_removed_alias>
+            <foo_bar_removed_class>
+                <schedule><cron_expr>0 * * * *</cron_expr></schedule>
+                <run><model>samplegroup/gone::run</model></run>
+            </foo_bar_removed_class>
+            <foo_bar_removed_method>
+                <schedule><cron_expr>0 * * * *</cron_expr></schedule>
+                <run><model>samplegroup/observer::removedMethod</model></run>
+            </foo_bar_removed_method>
+            <foo_bar_kept_method>
+                <schedule><cron_expr>0 * * * *</cron_expr></schedule>
+                <run><model>samplegroup/observer::keptMethod</model></run>
+            </foo_bar_kept_method>
+            <foo_bar_literal_class>
+                <schedule><cron_expr>0 * * * *</cron_expr></schedule>
+                <run><model>Mage_SampleGroup_Model_Gone::run</model></run>
+            </foo_bar_literal_class>
+        </jobs>
+    </crontab>
+    <default>
+        <crontab>
+            <jobs>
+                <foo_bar_always_removed_method>
+                    <run><model>other_group/event_observer::REMOVEDMETHOD</model></run>
+                </foo_bar_always_removed_method>
+            </jobs>
+        </crontab>
+    </default>
+</config>

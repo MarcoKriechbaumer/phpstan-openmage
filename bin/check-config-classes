@@ -1,0 +1,319 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\AdminRouterChecker;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\AreaEventChecker;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\Baseline;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\ConfigClassChecker;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\CronJobChecker;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\DeadRewriteChecker;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\DeprecatedNodeChecker;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\InstallationClassMap;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\MissingObserverMethodChecker;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\ObserverChecker;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\FindingOutput;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\RegistryLoader;
+use CoreCommerce\PHPStanOpenMage\ConfigCheck\SystemXmlChecker;
+use CoreCommerce\PHPStanOpenMage\OpenMageVersion;
+
+(static function (array $argv): void {
+    // Composer's bin proxy names the project's autoloader. Without it (bin/
+    // called directly) a standalone checkout's own vendor/ comes first; with
+    // it, a symlinked path repository must not load the checkout's vendor/.
+    $autoloadCandidates = array_filter([
+        $GLOBALS['_composer_autoload_path'] ?? null,
+        __DIR__ . '/../vendor/autoload.php',      // standalone checkout
+        __DIR__ . '/../../../autoload.php',        // installed as a composer dependency
+    ]);
+
+    $autoloadPath = null;
+    foreach ($autoloadCandidates as $candidate) {
+        if (is_file($candidate)) {
+            $autoloadPath = $candidate;
+            break;
+        }
+    }
+
+    if ($autoloadPath === null) {
+        fwrite(STDERR, "Could not find vendor/autoload.php. Run \"composer install\" first.\n");
+        exit(1);
+    }
+
+    require $autoloadPath;
+
+    // bin/ and config/ are always siblings within this package's own
+    // directory, whether it sits at a repo root (standalone checkout) or
+    // under vendor/corecommerce/phpstan-openmage/ (installed as a
+    // dependency) - no need to branch on which autoload path was found.
+    $packageRoot = dirname(__DIR__);
+
+    $args = array_slice($argv, 1);
+    $magentoRoot = null;
+    $codePools = ['local', 'community'];
+    $format = 'text';
+    $baselineFile = null;
+    $generateBaselineFile = null;
+    $installedVersionOption = null;
+
+    foreach ($args as $arg) {
+        if ($arg === '-h' || $arg === '--help') {
+            fwrite(STDOUT, <<<HELP
+Usage: check-config-classes <magento-root> [--code-pools=local,community] [--format=text|json]
+       [--installed-version=<x.y.z>] [--baseline=<file> | --generate-baseline=<file>]
+
+Scans config.xml files for observer registrations that reference OpenMage
+core classes or factory aliases removed between versions, using this
+package's own
+config/removed-classes.neon and config/deprecations.neon registries.
+
+Also reports observers for events core no longer dispatches
+(config/removed-events.neon) and observers whose method was removed from the
+core class they point to (config/removed-methods.neon). Both never run.
+
+Also reports observers in local/community modules whose <method> does not exist
+on their own class (or its parents), typically a typo or a refactor. Core skips
+such an observer silently outside developer mode. Classes that cannot be read
+from app/code or lib (Composer) are skipped. __call() does not help: core
+checks the method with method_exists().
+
+Also reports cron jobs (<crontab><jobs><job><run><model>) whose model alias
+was removed or whose method was removed from the core class. Cron records an
+error in cron_schedule on every run and never runs the job.
+
+Also reports class rewrites (<rewrite> under models, blocks, helpers) of core
+classes that were removed. Core never asks for those any more, so the
+rewrite's replacement class never runs.
+
+Also reports observers for controller_front_init_before /
+controller_front_init_routers declared under <frontend> or <adminhtml>.
+Those events fire before area events are loaded, so such observers never run.
+
+Also reports modules that register their own admin frontName instead of
+adding their controllers to the core adminhtml router. Those only work in the
+admin routing compatibility mode, which core labels as a security risk.
+
+Also reports <rewrite> and <entities> declared under the pre-1.6 name of a
+core resource group (<global><models><salesrule_mysql4>). OpenMage 20.17.0
+stopped honouring those: the core class runs instead of the rewrite and the
+table definition is ignored. Move them to the current group name
+(<salesrule_resource>) before upgrading from 20.16 or older.
+
+Also scans the system.xml files of the same code pools for source_model,
+backend_model and frontend_model values that point to removed core classes.
+Core builds the System > Configuration page from them and throws when one is
+gone, so the section cannot be opened (a backend_model also fails the save).
+
+--generate-baseline=<file> writes the current findings to <file> and exits
+with 0. --baseline=<file> then reports only findings that are not in it, so
+CI fails on new ones only. Entries match by file, kind and value, not by line.
+Baseline entries that no longer match fail the run as well: regenerate the
+baseline after a fix so it stays fixed.
+
+Notes name the release that removed a class, method or event. Findings
+whose release is newer than the installed OpenMage are listed last, as the
+ones that only break on upgrade (JSON: "upgrade" holds that release). The
+installed version is read from app/Mage.php; --installed-version=<x.y.z>
+overrides it. Both kinds count for the exit code.
+
+Exit code 0: nothing found. Exit code 1: findings reported (or, with
+--baseline, new findings or unmatched baseline entries).
+
+HELP);
+            exit(0);
+        }
+
+        if (str_starts_with($arg, '--code-pools=')) {
+            $codePools = array_values(array_filter(array_map(
+                'trim',
+                explode(',', substr($arg, strlen('--code-pools=')))
+            )));
+            continue;
+        }
+
+        if (str_starts_with($arg, '--baseline=')) {
+            $baselineFile = substr($arg, strlen('--baseline='));
+            continue;
+        }
+
+        if (str_starts_with($arg, '--generate-baseline=')) {
+            $generateBaselineFile = substr($arg, strlen('--generate-baseline='));
+            continue;
+        }
+
+        if (str_starts_with($arg, '--installed-version=')) {
+            $installedVersionOption = substr($arg, strlen('--installed-version='));
+            continue;
+        }
+
+        if (str_starts_with($arg, '--format=')) {
+            $format = substr($arg, strlen('--format='));
+            continue;
+        }
+
+        if (str_starts_with($arg, '-')) {
+            fwrite(STDERR, "Unknown option: {$arg}. See --help.\n");
+            exit(1);
+        }
+
+        $magentoRoot = rtrim($arg, '/');
+    }
+
+    if ($magentoRoot === null) {
+        fwrite(STDERR, "Missing required <magento-root> argument. See --help.\n");
+        exit(1);
+    }
+
+    if ($baselineFile !== null && $generateBaselineFile !== null) {
+        fwrite(STDERR, "Use either --baseline or --generate-baseline, not both.\n");
+        exit(1);
+    }
+
+    if ($installedVersionOption !== null && !OpenMageVersion::isValid($installedVersionOption)) {
+        fwrite(STDERR, "Invalid --installed-version: {$installedVersionOption}. Use e.g. 20.16.0.\n");
+        exit(1);
+    }
+
+    if (!in_array($format, ['text', 'json'], true)) {
+        fwrite(STDERR, "Invalid --format: {$format}. Use 'text' or 'json'.\n");
+        exit(1);
+    }
+
+    if (!is_dir($magentoRoot . '/app/code')) {
+        fwrite(STDERR, "'{$magentoRoot}' does not look like a Magento installation (app/code not found).\n");
+        exit(1);
+    }
+
+    $registry = RegistryLoader::load($packageRoot);
+    $checker = new ConfigClassChecker($registry['removedClasses'], $registry['removedAliases']);
+    $areaEventChecker = new AreaEventChecker();
+    $adminRouterChecker = new AdminRouterChecker();
+    $observerChecker = new ObserverChecker(
+        $registry['removedEvents'],
+        $registry['removedMethods'],
+        ObserverChecker::coreModelPrefixes($magentoRoot),
+    );
+
+    $cronJobChecker = new CronJobChecker(
+        $registry['removedClasses'],
+        $registry['removedAliases'],
+        $registry['removedMethods'],
+        ObserverChecker::coreModelPrefixes($magentoRoot),
+    );
+
+    $deadRewriteChecker = new DeadRewriteChecker(
+        $registry['removedClasses'],
+        DeadRewriteChecker::corePrefixes($magentoRoot),
+    );
+
+    $configFiles = [];
+    foreach ($codePools as $codePool) {
+        $pattern = $magentoRoot . '/app/code/' . $codePool . '/*/*/etc/config.xml';
+        foreach (glob($pattern) ?: [] as $file) {
+            $configFiles[] = $file;
+        }
+    }
+
+    $systemXmlChecker = new SystemXmlChecker(
+        $registry['removedClasses'],
+        $registry['removedAliases'],
+        SystemXmlChecker::corePrefixes($magentoRoot),
+    );
+
+    $systemXmlFiles = [];
+    foreach ($codePools as $codePool) {
+        $pattern = $magentoRoot . '/app/code/' . $codePool . '/*/*/etc/system.xml';
+        foreach (glob($pattern) ?: [] as $file) {
+            $systemXmlFiles[] = $file;
+        }
+    }
+
+    // Extension model groups and rewrites live in the config.xml of other
+    // modules, so the class map is built from all scanned files up front.
+    $missingObserverMethodChecker = new MissingObserverMethodChecker(
+        $magentoRoot,
+        InstallationClassMap::build($magentoRoot, $configFiles),
+    );
+
+    // An old-node entry also declared under the current name in any module
+    // is a harmless leftover.
+    $deprecatedNodeChecker = new DeprecatedNodeChecker(
+        $registry['deprecatedNodes'],
+        DeprecatedNodeChecker::declared($configFiles),
+    );
+
+    $findings = [];
+    foreach ($systemXmlFiles as $file) {
+        $findings = [...$findings, ...$systemXmlChecker->checkFile($file)];
+    }
+
+    foreach ($configFiles as $file) {
+        $findings = [
+            ...$findings,
+            ...$checker->checkFile($file),
+            ...$observerChecker->checkFile($file),
+            ...$missingObserverMethodChecker->checkFile($file),
+            ...$cronJobChecker->checkFile($file),
+            ...$deadRewriteChecker->checkFile($file),
+            ...$areaEventChecker->checkFile($file),
+            ...$adminRouterChecker->checkFile($file),
+            ...$deprecatedNodeChecker->checkFile($file),
+        ];
+    }
+
+    if ($generateBaselineFile !== null) {
+        $baseline = Baseline::fromFindings($findings, $magentoRoot);
+        try {
+            $baseline->write($generateBaselineFile);
+        } catch (RuntimeException $e) {
+            fwrite(STDERR, $e->getMessage() . "\n");
+            exit(1);
+        }
+        fwrite(STDOUT, sprintf("Wrote %d finding(s) to baseline %s.\n", $baseline->count(), $generateBaselineFile));
+        exit(0);
+    }
+
+    $unmatched = [];
+    if ($baselineFile !== null) {
+        try {
+            [$findings, $unmatched] = Baseline::load($baselineFile)->apply($findings, $magentoRoot);
+        } catch (RuntimeException $e) {
+            fwrite(STDERR, $e->getMessage() . "\n");
+            exit(1);
+        }
+    }
+
+    [$installedVersion, $versionLine] = FindingOutput::installedVersion($installedVersionOption, $magentoRoot);
+    if ($format === 'json') {
+        fwrite(STDOUT, FindingOutput::json($findings, $installedVersion));
+    } elseif (empty($findings)) {
+        fwrite(STDOUT, $versionLine);
+        fwrite(STDOUT, sprintf(
+            "Checked %d config.xml and %d system.xml file(s) in %s. No removed class/alias references, dead observers, cron jobs or rewrites, deprecated nodes, own admin routers or removed system.xml models found.\n",
+            count($configFiles),
+            count($systemXmlFiles),
+            implode(', ', $codePools)
+        ));
+    } else {
+        fwrite(STDOUT, $versionLine);
+        fwrite(STDOUT, sprintf(
+            "Checked %d config.xml and %d system.xml file(s). Found %d issue(s):\n\n",
+            count($configFiles),
+            count($systemXmlFiles),
+            count($findings)
+        ));
+        fwrite(STDOUT, FindingOutput::text($findings, $installedVersion));
+    }
+
+    if ($unmatched !== []) {
+        fwrite(STDERR, sprintf(
+            "\n%d baseline entr%s no longer found, regenerate the baseline with --generate-baseline:\n  %s\n",
+            count($unmatched),
+            count($unmatched) === 1 ? 'y is' : 'ies are',
+            implode("\n  ", $unmatched)
+        ));
+    }
+
+    exit(empty($findings) && $unmatched === [] ? 0 : 1);
+})($argv);

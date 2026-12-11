@@ -1,0 +1,5 @@
+services:
+    -
+        class: CoreCommerce\PHPStanOpenMage\Type\CoreResourceFactoryReturnTypeExtension
+        tags:
+            - phpstan.broker.dynamicStaticMethodReturnTypeExtension

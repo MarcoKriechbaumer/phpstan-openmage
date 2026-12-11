@@ -1,0 +1,12 @@
+<?php /** @var Mage_Core_Block_Template $this */ ?>
+<p><?php echo $this->htmlEscape($this->getTitle()) ?></p>
+<a href="<?php echo $this->urlEscape($this->getUrl('*/*/view')) ?>">x</a>
+<?php echo Mage::helper('core')->htmlEscape('x') ?>
+<?php echo $this->helper('catalog/output')->urlEscape('y') ?>
+<?php echo $this?->HtmlEscape('z') ?>
+<?php echo $this->escapeHtml('fine') ?>
+<?php echo $this->getChild('x')->htmlEscape('unknown receiver, not reported') ?>
+<?php echo $product->htmlEscape('unknown receiver, not reported') ?>
+<?php // $this->htmlEscape('comment, not reported') ?>
+<?php echo '$this->htmlEscape("string, not reported")' ?>
+<?php echo $this->htmlEscape ?>

@@ -1,0 +1,5 @@
+services:
+    -
+        class: CoreCommerce\PHPStanOpenMage\Parser\AssignedExpressionsVisitor
+        tags:
+            - phpstan.parser.richParserNodeVisitor

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phpstan-openmage report</title>
+<!-- Template of bin/openmage-report: the report data replaces the DATA placeholder below as JSON. -->
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #fff; --text: #1d2330; --muted: #6b7385; --line: #e3e6ec;
+  --code-bg: #f2f4f7; --accent: #2f5bea;
+  --security: #c62828; --fatal: #d9620b; --bug: #a2479b; --performance: #b38600; --architecture: #5b6577;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171d; --panel: #1c2028; --text: #e4e7ee; --muted: #949cad; --line: #2c323d; --code-bg: #232833; --accent: #7d9bff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+header { padding: 28px 32px 8px; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+.meta { color: var(--muted); font-size: 13px; }
+main { padding: 0 32px 48px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 8px; padding: 12px 14px; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+.card.active { outline: 2px solid var(--c); }
+.card .n { font-size: 26px; font-weight: 650; }
+.card .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.card .d { color: var(--muted); font-size: 12px; }
+.toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); }
+.toolbar input[type=search] { flex: 1 1 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+.toolbar select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+.toolbar label { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.count { color: var(--muted); font-size: 13px; margin-left: auto; }
+section.rule { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; overflow: hidden; }
+section.rule > h2 { margin: 0; padding: 12px 16px; font-size: 15px; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); }
+section.rule > p { margin: 0; padding: 10px 16px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+.badge { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 10px; color: #fff; background: var(--c); }
+.badge.new { --c: var(--accent); }
+.badge.upgrade { --c: var(--muted); }
+.chip { font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--code-bg); color: var(--muted); white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 7px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+tr:first-child td { border-top: 0; }
+tr.finding { cursor: pointer; }
+tr.finding:hover td { background: var(--code-bg); }
+td.loc { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; width: 36%; }
+td.loc .file { color: var(--muted); }
+td.code code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; }
+td.tags { width: 1%; white-space: nowrap; text-align: right; }
+tr.detail td { background: var(--code-bg); font-size: 13px; }
+button.copy { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 4px; font-size: 11px; padding: 0 6px; margin-left: 6px; cursor: pointer; }
+.empty { padding: 32px; text-align: center; color: var(--muted); }
+details.extra { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; padding: 10px 16px; }
+details.extra summary { cursor: pointer; font-weight: 600; }
+details.extra li { font-size: 13px; }
+details.extra code { font: 12px ui-monospace, monospace; }
+@media print {
+  .toolbar, .cards, button.copy { display: none; }
+  body { background: #fff; }
+  section.rule { break-inside: auto; border-color: #ccc; }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="meta" id="meta"></div>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Search path, code or message ...  ( / )">
+    <select id="rule"><option value="">All rules</option></select>
+    <select id="owner"><option value="">All owners</option></select>
+    <select id="context"><option value="">All contexts</option></select>
+    <select id="when" hidden><option value="">Now and on upgrade</option><option value="now">Broken now</option><option value="upgrade">Only on upgrade</option></select>
+    <label id="newWrap" hidden><input type="checkbox" id="onlyNew"> only new</label>
+    <label><input type="checkbox" id="inactive"> inactive modules</label>
+    <span class="count" id="count"></span>
+  </div>
+  <div id="list"></div>
+  <details class="extra" id="goneBox" hidden><summary id="goneTitle"></summary><ul id="gone"></ul></details>
+  <details class="extra" id="notesBox" hidden><summary>Inactive modules</summary><ul id="notes"></ul></details>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const CATEGORIES = {
+  security: ['Security', 'Check for request input first'],
+  fatal: ['Fatal', 'Breaks when the code runs or loads'],
+  bug: ['Bug', 'Wrong behaviour'],
+  performance: ['Performance', 'N+1 queries'],
+  architecture: ['Architecture', 'Move when touched'],
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  children.forEach((c) => node.append(c));
+  return node;
+};
+const state = { category: '' };
+
+$('title').textContent = DATA.title;
+document.title = DATA.title;
+$('meta').textContent = 'Generated ' + DATA.generated
+  + (DATA.baseline ? ' · compared with ' + DATA.baseline : '')
+  + (DATA.installedVersion ? ' · installed OpenMage ' + DATA.installedVersion : '')
+  + ' · click a row for the full message · Print gives a PDF';
+if (DATA.baseline) $('newWrap').hidden = false;
+if (DATA.installedVersion) $('when').hidden = false;
+
+const ruleRank = (r) => { const i = DATA.ruleOrder.indexOf(r); return i < 0 ? 99 : i; };
+const ownerRank = (o) => { const i = DATA.ownerOrder.indexOf(o); return i < 0 ? 99 : i; };
+const unique = (key) => [...new Set(DATA.rows.map((r) => r[key]))].sort();
+unique('rule').sort((a, b) => ruleRank(a) - ruleRank(b) || a.localeCompare(b))
+  .forEach((v) => $('rule').append(el('option', { value: v, textContent: v })));
+unique('owner').sort((a, b) => ownerRank(a) - ownerRank(b)).forEach((v) => $('owner').append(el('option', { value: v, textContent: v })));
+unique('context').forEach((v) => $('context').append(el('option', { value: v, textContent: v })));
+
+function renderCards() {
+  const active = DATA.rows.filter((r) => r.group !== 'inactive module');
+  $('cards').replaceChildren(...Object.entries(CATEGORIES).map(([key, [label, hint]]) => {
+    const rows = active.filter((r) => r.category === key);
+    const fresh = rows.filter((r) => r.new).length;
+    const later = rows.filter((r) => r.upgrade).length;
+    const card = el('button', { className: 'card' + (state.category === key ? ' active' : '') },
+      el('div', { className: 'l', textContent: label }),
+      el('div', { className: 'n', textContent: rows.length }),
+      el('div', { className: 'd', textContent: hint + (DATA.baseline ? ' · ' + fresh + ' new' : '') + (later ? ' · ' + later + ' on upgrade' : '') }));
+    card.style.setProperty('--c', `var(--${key})`);
+    card.onclick = () => { state.category = state.category === key ? '' : key; render(); };
+    return card;
+  }));
+}
+
+function matches(r) {
+  const q = $('q').value.trim().toLowerCase();
+  if (!$('inactive').checked && r.group === 'inactive module') return false;
+  if (state.category && r.category !== state.category) return false;
+  if ($('rule').value && r.rule !== $('rule').value) return false;
+  if ($('owner').value && r.owner !== $('owner').value) return false;
+  if ($('context').value && r.context !== $('context').value) return false;
+  if ($('onlyNew').checked && !r.new) return false;
+  if ($('when').value === 'now' && r.upgrade) return false;
+  if ($('when').value === 'upgrade' && !r.upgrade) return false;
+  return !q || (r.location + ' ' + r.code + ' ' + r.message).toLowerCase().includes(q);
+}
+
+function findingRows(r) {
+  const [file, line] = [r.location.replace(/:\d+$/, '').replace(/^app\/code\//, ''), r.location.match(/\d+$/)[0]];
+  const slash = file.lastIndexOf('/');
+  const copy = el('button', { className: 'copy', textContent: 'copy', title: 'Copy path:line' });
+  copy.onclick = (e) => { e.stopPropagation(); navigator.clipboard.writeText(r.location); copy.textContent = 'copied'; };
+  const tags = el('td', { className: 'tags' });
+  if (r.new) tags.append(el('span', { className: 'badge new', textContent: 'new' }), ' ');
+  if (r.upgrade) tags.append(el('span', { className: 'badge upgrade', textContent: 'from ' + r.upgrade, title: 'Works on the installed OpenMage ' + DATA.installedVersion + ', breaks on upgrade to ' + r.upgrade }), ' ');
+  tags.append(el('span', { className: 'chip', textContent: r.owner }), ' ',
+    el('span', { className: 'chip', textContent: r.group === 'inactive module' ? 'inactive module' : r.context }));
+  const main = el('tr', { className: 'finding' },
+    el('td', { className: 'loc' }, el('span', { className: 'file', textContent: file.slice(0, slash + 1) }), file.slice(slash + 1) + ':' + line, copy),
+    el('td', { className: 'code' }, el('code', { textContent: r.code })),
+    tags);
+  const detail = el('tr', { className: 'detail', hidden: true }, el('td', { colSpan: 3, textContent: r.message }));
+  main.onclick = () => { detail.hidden = !detail.hidden; };
+  return [main, detail];
+}
+
+function render() {
+  renderCards();
+  const rows = DATA.rows.filter(matches)
+    .sort((a, b) => ruleRank(a.rule) - ruleRank(b.rule) || a.rule.localeCompare(b.rule)
+      || ownerRank(a.owner) - ownerRank(b.owner) || a.location.localeCompare(b.location, undefined, { numeric: true }));
+  $('count').textContent = rows.length + ' findings';
+  const byRule = new Map();
+  rows.forEach((r) => { if (!byRule.has(r.rule)) byRule.set(r.rule, []); byRule.get(r.rule).push(r); });
+  const sections = [...byRule].map(([rule, list]) => {
+    const badge = el('span', { className: 'badge', textContent: CATEGORIES[list[0].category][0] });
+    badge.style.setProperty('--c', `var(--${list[0].category})`);
+    const section = el('section', { className: 'rule' },
+      el('h2', {}, badge, el('code', { textContent: rule }), el('span', { className: 'chip', textContent: list.length })));
+    if (DATA.intro[rule]) section.append(el('p', { textContent: DATA.intro[rule] }));
+    section.append(el('table', {}, el('tbody', {}, ...list.flatMap(findingRows))));
+    return section;
+  });
+  $('list').replaceChildren(...(sections.length ? sections : [el('div', { className: 'empty', textContent: 'No findings match the filters.' })]));
+}
+
+if (DATA.gone.length) {
+  $('goneBox').hidden = false;
+  $('goneTitle').textContent = 'Gone since the baseline (' + DATA.gone.length + ')';
+  DATA.gone.forEach((r) => $('gone').append(el('li', {}, el('code', { textContent: r.rule + '  ' + r.location }), ' ', r.code)));
+}
+if (DATA.inactiveModules.length) {
+  $('notesBox').hidden = false;
+  $('notes').append(el('li', { textContent: 'Switched off in app/etc/modules, findings hidden unless "inactive modules" is ticked: ' + DATA.inactiveModules.join(', ') }));
+}
+
+['q', 'rule', 'owner', 'context', 'when', 'onlyNew', 'inactive'].forEach((id) => $(id).addEventListener('input', render));
+document.addEventListener('keydown', (e) => { if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); } });
+render();
+</script>
+</body>
+</html>

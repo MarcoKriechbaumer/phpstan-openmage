@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<config>
+    <admin>
+        <routers>
+            <foo_bar>
+                <use>admin</use>
+                <args>
+                    <module>Foo_Bar_Adminhtml</module>
+                    <frontName>foo_bar</frontName>
+                </args>
+            </foo_bar>
+            <adminhtml>
+                <args>
+                    <modules>
+                        <Foo_Baz before="Mage_Adminhtml">Foo_Baz_Adminhtml</Foo_Baz>
+                    </modules>
+                </args>
+            </adminhtml>
+        </routers>
+    </admin>
+</config>
