@@ -779,7 +779,7 @@ composer test       # PHPUnit, including a RuleTestCase per rule
 composer analyse    # self-check of this package with PHPStan level 8
 ```
 
-CI (`.github/workflows/ci.yml`) runs PHPUnit on PHP 8.1 to 8.4, a syntax
+CI (`.github/workflows/ci.yml`) runs PHPUnit on PHP 8.1 to 8.5, a syntax
 check of the PHP, template and XML files and the PHPStan self-check.
 
 ## Contributing

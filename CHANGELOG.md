@@ -4,6 +4,11 @@ All notable changes to this package are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- CI also runs the tests on PHP 8.5.
+
 ## [1.0.0] - 2026-12-11
 
 First release.
@@ -62,4 +67,5 @@ First release.
 - Scheduled workflow and `tools/update-registries.sh` that keep the
   registries current with new OpenMage releases.
 
+[Unreleased]: https://github.com/MarcoKriechbaumer/phpstan-openmage/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/MarcoKriechbaumer/phpstan-openmage/releases/tag/v1.0.0
