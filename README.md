@@ -4,16 +4,148 @@
 [![License: OSL-3.0](https://img.shields.io/badge/license-OSL--3.0-blue.svg)](LICENSE)
 [![PHP >=8.1](https://img.shields.io/badge/php-%3E%3D8.1-777bb4.svg)](composer.json)
 
-PHPStan rules for OpenMage / Magento 1 modules. Finds OpenMage-specific
-anti-patterns that generic PHPStan cannot know about: N+1 loads, references
-to removed core symbols, hardcoded store scopes, raw access to the DB
-adapter outside resource models, SQL built by interpolation, and frontend
-actions that write to the database without any guard.
+Static checks for OpenMage / Magento 1 code: PHPStan rules plus three
+command line scripts. Run them on every change, locally or in CI, before
+anything is deployed.
 
-Next to the PHPStan rules there are two checks PHPStan cannot do
-(`config.xml` and `.phtml` templates) and `openmage-report`, which turns
-all findings into one readable HTML report, see
+Magento 1 code fails quietly. An observer for an event core no longer fires
+is never called, a method OpenMage removed only crashes when that line runs,
+and since OpenMage 20.17.0 a class rewrite under an old `*_mysql4` node is
+ignored without a message. Generic PHPStan misses most of this: it does not
+know which core code OpenMage removed and never reads `config.xml` or `.phtml`
+templates.
+
+For everyday development (features, fixes, every merge request) the rules
+report N+1 loads, SQL built by interpolation, frontend actions that write to
+the database without any guard, raw adapter access outside resource models
+and hardcoded store IDs.
+
+For OpenMage upgrades they report references to the 1053 classes and 156
+methods OpenMage removed between 19.4.0 and 20.19.5. Two scripts check what
+PHPStan cannot see: `bin/check-config-classes` for observers, cron jobs and
+rewrites in `config.xml` and `system.xml` that point to removed code or never
+fire, `bin/check-templates` for removed methods in `.phtml` templates. Both
+read the installed version from `app/Mage.php` and tell findings that are
+broken now from those that only break on upgrade.
+
+`bin/openmage-report` turns all findings into one readable HTML report, see
 [below](#binopenmage-report-a-readable-report).
+
+## Installation
+
+```bash
+composer require --dev corecommerce/phpstan-openmage
+```
+
+With [`phpstan/extension-installer`](https://github.com/phpstan/extension-installer)
+the rules are loaded automatically. Without it, include them in your own
+`phpstan.neon`:
+
+```neon
+includes:
+    - vendor/corecommerce/phpstan-openmage/extension.neon
+```
+
+### Magento core on the analysis path
+
+OpenMage core is not a Composer dependency of a module, so PHPStan reports
+every `Mage_*` class as unknown unless you add core to its scan path, e.g.:
+
+```neon
+parameters:
+    scanFiles:
+        - /path/to/openmage/app/Mage.php
+    scanDirectories:
+        - /path/to/openmage/app/code/core
+        - /path/to/openmage/lib
+        - /path/to/openmage/vendor/shardj/zf1-future/library
+```
+
+In CI, a shallow clone of the OpenMage release you target
+(`git clone --depth 1 --branch v20.19.5 https://github.com/OpenMage/magento-lts.git`
+plus `composer install --no-dev --no-plugins --no-scripts` in it for
+zf1-future) is enough for these paths. For real return
+types behind factory aliases (`Mage::getModel('catalog/product')`), combine
+this package with
+[`macopedia/phpstan-magento1`](https://github.com/macopedia/phpstan-magento1).
+The two do not overlap: that package teaches PHPStan how Magento 1 works,
+this one adds OpenMage-specific rules on top. Note that its bootstrap loads
+the shop's classes for real through Magento's autoloader: on a shop with
+code that is incompatible with PHP 8 or OpenMage 20 (a method signature that
+no longer matches core, an abstract method left unimplemented), the PHPStan
+workers die with a fatal error and the result is empty. Fix or exclude that
+code, or run without it.
+
+### Project overrides and shims
+
+When you analyse a shop rather than a single module, also scan its own
+overrides of core classes and its compatibility shims, usually everything
+under `app/code/local/Mage`. Otherwise `openmage.removedClass` and
+`openmage.removedMethod` report code that works in this shop.
+
+```neon
+parameters:
+    scanDirectories:
+        - app/code/local/Mage
+    excludePaths:
+        analyse:
+            - app/code/local/Mage
+```
+
+Note the `analyse:` key: a plain `excludePaths` list excludes the files from
+scanning as well, so PHPStan would not see the shims at all.
+
+Two more things to exclude when you analyse a whole shop:
+
+- **Code that no longer parses.** Old bundled libraries (TCPDF copies in
+  `app/code/local` are a common case) still use PHP 5 syntax such as
+  `$string{0}`. PHPStan stops with parse errors and reports the run as
+  incomplete. That code cannot run on PHP 8 either, so exclude it from
+  analysis.
+- **Test code.** PHPUnit tests that ship inside modules (`Test/` or `tests/`
+  directories) set up fixtures with raw SQL and loops on purpose, which
+  `openmage.directSqlOutsideResource` and `openmage.loadInLoop` report.
+
+```neon
+parameters:
+    excludePaths:
+        analyse:
+            - app/code/local/tcpdf
+            - app/code/*/*/*/Test/*
+            - app/code/*/*/*/tests/*
+```
+
+## Running it locally, in CI and for AI coding agents
+
+All three tools are plain command line programs. PHPStan exits non-zero when
+it reports errors, `check-config-classes` and `check-templates` exit with 1
+on findings, so each of them can fail a build. On a shop with known findings,
+record them in a baseline first (PHPStan's own `--generate-baseline`, and
+"Baselines for the two scripts in CI" below), so only new findings fail.
+
+A GitHub Actions job for a shop repository (any other CI runs the same
+commands):
+
+```yaml
+- run: composer install --no-progress
+- run: vendor/bin/phpstan analyse --no-progress
+- run: vendor/bin/check-config-classes . --baseline=check-config-classes.baseline.json
+- run: vendor/bin/check-templates . --baseline=check-templates.baseline.json
+```
+
+The same commands make a quality gate for AI coding agents. The checks give
+the same result on every run, so an agent can run them after each change and
+fix what they report before it hands the code back. Put the instruction in
+the file your agent reads (`AGENTS.md`, `CLAUDE.md` or similar):
+
+```text
+After changing PHP, XML or .phtml files, run:
+  vendor/bin/phpstan analyse --no-progress --error-format=raw
+  vendor/bin/check-config-classes .
+  vendor/bin/check-templates .
+Fix every new finding before you finish. Do not add findings to a baseline
+or to ignoreErrors to make a check pass.
+```
 
 ## Rules
 
@@ -47,6 +179,17 @@ Direct Post integration) have no drop-in replacement.
 of them, but ZF1 itself still ships via `shardj/zf1-future`, so the classes
 keep existing.
 
+**`removedAliases`** (factory aliases such as `'catalog/product'`) is empty.
+These aliases live in Magento's XML configuration (`<class>` nodes in
+`config.xml`), not in the PHP class path, so a file diff like the one above
+cannot find them. That would need its own diff over the
+`<global><models>` / `<global><blocks>` / `<global><helpers>` nodes of the
+`config.xml` files between two versions. Until then `openmage.removedAlias`
+only fires for aliases you add yourself (see "Extending the registries").
+
+The registries can be regenerated for another version range or extended by
+hand, see CONTRIBUTING.md.
+
 ### Automatic updates
 
 `.github/workflows/update-registries.yml` checks OpenMage's tags once a day.
@@ -64,24 +207,13 @@ Without it, the default `GITHUB_TOKEN` is used, which requires "Allow GitHub
 Actions to create and approve pull requests" in the repo settings and does
 not trigger CI on the pull request.
 
-**`removedAliases`** (factory aliases such as `'catalog/product'`) is empty.
-These aliases live in Magento's XML configuration (`<class>` nodes in
-`config.xml`), not in the PHP class path, so a file diff like the one above
-cannot find them. That would need its own diff over the
-`<global><models>` / `<global><blocks>` / `<global><helpers>` nodes of the
-`config.xml` files between two versions. Until then `openmage.removedAlias`
-only fires for aliases you add yourself (see "Extending the registries").
-
-Both registries can be regenerated for another version range or extended by
-hand, see CONTRIBUTING.md.
-
 ### `openmage.removedClass` in detail
 
 A class that PHPStan can still resolve is not reported, because the project
 ships it itself. The typical case is a compatibility shim in
 `app/code/local`, e.g. `Mage_Core_Model_Mysql4_Abstract` re-added so that
 third-party modules keep working on 20.17.0 and later. Put those shims on
-PHPStan's scan path (see "Project overrides and shims" below), otherwise
+PHPStan's scan path (see "Project overrides and shims" above), otherwise
 every module that extends them is reported. A class that still resolves
 from OpenMage's own directories (`app/code/core`, `lib/Varien`, `lib/Mage`)
 is reported anyway: the core on the scan path is older than the release that
@@ -275,7 +407,7 @@ scan path.
 ## `bin/check-config-classes`: checking config.xml
 
 PHPStan only ever sees PHP AST, never XML. An observer that still points to
-a removed class simply stops firing, with no PHP error that any of the rules
+a removed class stops firing, with no PHP error that any of the rules
 above could see. For that there is a standalone script (not a PHPStan rule)
 that uses the same registries:
 
@@ -629,90 +761,6 @@ vendor/bin/openmage-report phpstan-result.json --root=. --baseline=findings.prev
 ```
 
 The report time follows `TZ` (e.g. `-e TZ=Europe/Berlin` for a container).
-
-## Installation
-
-```bash
-composer require --dev corecommerce/phpstan-openmage
-```
-
-With [`phpstan/extension-installer`](https://github.com/phpstan/extension-installer)
-the rules are loaded automatically. Without it, include them in your own
-`phpstan.neon`:
-
-```neon
-includes:
-    - vendor/corecommerce/phpstan-openmage/extension.neon
-```
-
-### Magento core on the analysis path
-
-OpenMage core is not a Composer dependency of a module, so PHPStan reports
-every `Mage_*` class as unknown unless you add core to its scan path, e.g.:
-
-```neon
-parameters:
-    scanFiles:
-        - /path/to/openmage/app/Mage.php
-    scanDirectories:
-        - /path/to/openmage/app/code/core
-        - /path/to/openmage/lib
-        - /path/to/openmage/vendor/shardj/zf1-future/library
-```
-
-In CI, a shallow clone of the OpenMage release you target
-(`git clone --depth 1 --branch v20.19.5 https://github.com/OpenMage/magento-lts.git`
-plus `composer install --no-dev --no-plugins --no-scripts` in it for
-zf1-future) is enough for these paths. For real return
-types behind factory aliases (`Mage::getModel('catalog/product')`), combine
-this package with
-[`macopedia/phpstan-magento1`](https://github.com/macopedia/phpstan-magento1).
-The two do not overlap: that package teaches PHPStan how Magento 1 works,
-this one adds OpenMage-specific rules on top. Note that its bootstrap loads
-the shop's classes for real through Magento's autoloader: on a shop with
-code that is incompatible with PHP 8 or OpenMage 20 (a method signature that
-no longer matches core, an abstract method left unimplemented), the PHPStan
-workers die with a fatal error and the result is empty. Fix or exclude that
-code, or run without it.
-
-### Project overrides and shims
-
-When you analyse a shop rather than a single module, also scan its own
-overrides of core classes and its compatibility shims, usually everything
-under `app/code/local/Mage`. Otherwise `openmage.removedClass` and
-`openmage.removedMethod` report code that works in this shop.
-
-```neon
-parameters:
-    scanDirectories:
-        - app/code/local/Mage
-    excludePaths:
-        analyse:
-            - app/code/local/Mage
-```
-
-Note the `analyse:` key: a plain `excludePaths` list excludes the files from
-scanning as well, so PHPStan would not see the shims at all.
-
-Two more things come up on most real shops:
-
-- **Code that no longer parses.** Old bundled libraries (TCPDF copies in
-  `app/code/local` are a common case) still use PHP 5 syntax such as
-  `$string{0}`. PHPStan stops with parse errors and reports the run as
-  incomplete. That code cannot run on PHP 8 either, so exclude it from
-  analysis.
-- **Test code.** PHPUnit tests that ship inside modules (`Test/` or `tests/`
-  directories) set up fixtures with raw SQL and loops on purpose, which
-  `openmage.directSqlOutsideResource` and `openmage.loadInLoop` report.
-
-```neon
-parameters:
-    excludePaths:
-        analyse:
-            - app/code/local/tcpdf
-            - app/code/*/*/*/Test/*
-            - app/code/*/*/*/tests/*
-```
 
 ## Turning rules or entries off
 

@@ -8,6 +8,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - CI also runs the tests on PHP 8.5.
+- README: the intro says what the checks are for and when to run them,
+  installation comes right after it, and a new section shows how to run the
+  checks in CI and as a quality gate for AI coding agents.
 
 ## [1.0.0] - 2026-12-11
 
