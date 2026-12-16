@@ -3,8 +3,8 @@
 # and type hints - see RemovedClassRule for why one registry covers all of
 # those cases).
 #
-# Generated from OpenMage/magento-lts v19.4.0 -> v20.19.5 with
-#   tools/update-registries.sh --rebuild v20.19.5
+# Generated from OpenMage/magento-lts v19.4.0 -> v20.19.6 with
+#   tools/update-registries.sh --rebuild v20.19.6
 # which walks v19.4.0 -> v20.0.0 -> every 20.x release and records each class
 # or interface of app/code/core, lib/Varien and lib/Mage that one release
 # dropped, as long as it does not exist again in the target release.
