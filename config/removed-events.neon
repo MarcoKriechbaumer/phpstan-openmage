@@ -2,13 +2,13 @@
 # bin/check-config-classes (finding kind "removedEvent"). Not a PHPStan
 # parameter: observers live in config.xml, which PHPStan never reads.
 #
-# Generated from OpenMage/magento-lts v19.4.0 -> v20.19.5 with
-#   tools/update-registries.sh --rebuild v20.19.5
+# Generated from OpenMage/magento-lts v19.4.0 -> v20.19.6 with
+#   tools/update-registries.sh --rebuild v20.19.6
 # which compares v19.4.0 with every 20.x release in turn
 # (php tools/generate-removed-events.php <v19.4.0-root> <release-root> 19.4.0 <release> <registry>).
 # "Removed in X" is the first release that no longer dispatches the event.
 # An event counts as removed when 19.4.0 dispatches it by a literal name and
-# 20.19.5 has no trace of it: no dispatchEvent() with that name, no built
+# 20.19.6 has no trace of it: no dispatchEvent() with that name, no built
 # event name ('prefix_' . $x, or $this->_eventPrefix . '_prepare_form' with
 # the _eventPrefix values of the dispatching class and its subclasses) that
 # matches it, no PHP string literal outside setup scripts holding it.

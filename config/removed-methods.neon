@@ -1,8 +1,8 @@
 # Registry of methods removed from OpenMage core classes, key "Class::method".
 # Used by openmage.removedMethod (see RemovedMethodRule for the matching rules).
 #
-# Generated from OpenMage/magento-lts v19.4.0 -> v20.19.5 with
-#   tools/update-registries.sh --rebuild v20.19.5
+# Generated from OpenMage/magento-lts v19.4.0 -> v20.19.6 with
+#   tools/update-registries.sh --rebuild v20.19.6
 # which compares v19.4.0 with every 20.x release in turn
 # (php tools/generate-removed-methods.php <v19.4.0-root> <release-root> 19.4.0 <release> <registry>).
 # "Removed in X" is the first release without the method; a method that is
@@ -121,6 +121,7 @@ parameters:
             'Mage_Oauth_Model_Consumer_Validator_KeyLength::getLength': 'Removed in 20.17.0.'
             'Mage_Oauth_Model_Consumer_Validator_KeyLength::setLength': 'Removed in 20.17.0.'
             'Mage_Paypal_Model_Api_Abstract::getDebug': 'Removed in 20.17.0, was deprecated: after 1.4.1.0.'
+            'Mage_ProductAlert_AddController::testObserverAction': 'Removed in 20.19.6.'
             'Mage_Rss_Model_Resource_Order::getAllEntityIds': 'Removed in 20.0.16, was deprecated: after 1.4.1.0.'
             'Mage_Rss_Model_Resource_Order::getAllEntityTypeCommentIds': 'Removed in 20.0.16, was deprecated: after 1.4.1.0.'
             'Mage_Rss_Model_Resource_Order::getAllOrderEntityIds': 'Removed in 20.0.16, was deprecated: after 1.4.1.0.'
