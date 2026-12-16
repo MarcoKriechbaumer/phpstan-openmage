@@ -6,6 +6,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
 ### Changed
 - CI also runs the tests on PHP 8.5.
 - README: the intro says what the checks are for and when to run them,
@@ -76,5 +78,6 @@ First release.
 - Scheduled workflow and `tools/update-registries.sh` that keep the
   registries current with new OpenMage releases.
 
-[Unreleased]: https://github.com/MarcoKriechbaumer/phpstan-openmage/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/MarcoKriechbaumer/phpstan-openmage/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/MarcoKriechbaumer/phpstan-openmage/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/MarcoKriechbaumer/phpstan-openmage/releases/tag/v1.0.0
