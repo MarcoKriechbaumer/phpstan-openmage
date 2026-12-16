@@ -55,10 +55,9 @@ jobs:
             - `config/removed-classes.neon`: classes removed since the last update, appended
             - `config/removed-methods.neon`: regenerated (v19.4.0 -> v${{ steps.update.outputs.version }})
             - `config/removed-events.neon`: regenerated (v19.4.0 -> v${{ steps.update.outputs.version }})
+            - `README.md`: entry counts and version updated, `CHANGELOG.md`: entry added (`tools/update-docs.php`)
 
-            Before merging:
-            - review the diff for false positives
-            - update the entry counts in README.md and add a CHANGELOG entry
+            Before merging: review the diff for false positives.
           # A PR opened with the default GITHUB_TOKEN does not trigger other
           # workflows, so CI would never run on it. REGISTRY_PR_TOKEN (a
           # fine-grained PAT with Contents + Pull requests write on this repo)

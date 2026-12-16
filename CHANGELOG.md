@@ -14,6 +14,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Registries updated to OpenMage 20.19.6: one new removed method
   (`Mage_ProductAlert_AddController::testObserverAction`), 157 methods in
   total; no new removed classes or events.
+- `tools/update-registries.sh` (and with it the scheduled workflow) also
+  updates the entry counts and the version in the README and adds a
+  CHANGELOG entry, so the registry pull request is ready to merge.
 
 ## [1.0.0] - 2026-12-11
 
