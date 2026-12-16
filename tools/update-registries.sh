@@ -18,6 +18,9 @@
 # between the current and the target version are appended, labelled with
 # that release. Classes that exist again in the target are left out.
 #
+# Afterwards tools/update-docs.php brings the counts and the version in
+# README.md up to date and adds a CHANGELOG.md entry.
+#
 # REPO_URL overrides the repository to clone (e.g. a local checkout).
 #
 # Prints the new version on stdout when the registries were updated, nothing
@@ -65,6 +68,10 @@ fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+# Registries as they were, for the README/CHANGELOG update at the end.
+mkdir "$work/old"
+cp "$METHODS" "$EVENTS" "$CLASSES" "$work/old/"
 
 checkout() {
     if [ ! -d "$work/$1" ]; then
@@ -142,5 +149,7 @@ fi
 mv "$work/methods.neon" "$METHODS"
 { header "$EVENTS"; sed -n '/^parameters:/,$p' "$work/events-chain.neon"; } > "$work/events.neon"
 mv "$work/events.neon" "$EVENTS"
+
+php tools/update-docs.php "$current" "$target" "$work/old"
 
 echo "$target"

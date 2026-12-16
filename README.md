@@ -195,8 +195,9 @@ hand, see CONTRIBUTING.md.
 `.github/workflows/update-registries.yml` checks OpenMage's tags once a day.
 For a new release it appends the classes, methods and events that release
 removed to `config/removed-classes.neon`, `config/removed-methods.neon` and
-`config/removed-events.neon` (each note says `Removed in X.`) and opens a
-pull request. It also stops with an error if the release changes
+`config/removed-events.neon` (each note says `Removed in X.`), updates the
+entry counts and the version in this README, adds a CHANGELOG entry and opens
+a pull request. It also stops with an error if the release changes
 which events `Mage_Core_Controller_Varien_Front::init()` dispatches, since
 the dead-observer check in `bin/check-config-classes` depends on that list.
 The same script runs locally: `tools/update-registries.sh [tag]`.

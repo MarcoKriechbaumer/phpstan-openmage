@@ -66,6 +66,8 @@ tools/update-registries.sh --rebuild v20.18.0      # recreate removed-classes fr
 The generators behind it are `tools/generate-removed-classes.php`,
 `tools/generate-removed-methods.php` (both parse the source trees with
 `tools/collect-classes.php`) and `tools/generate-removed-events.php`.
+`tools/update-docs.php` then updates the counts and the version in
+`README.md` and adds the `CHANGELOG.md` entry.
 
 `removed-events.neon` needs a look before merging: OpenMage has no marker
 for a removed event, so the generator compares the `dispatchEvent()` calls
