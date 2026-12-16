@@ -11,6 +11,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - README: the intro says what the checks are for and when to run them,
   installation comes right after it, and a new section shows how to run the
   checks in CI and as a quality gate for AI coding agents.
+- Registries updated to OpenMage 20.19.6: one new removed method
+  (`Mage_ProductAlert_AddController::testObserverAction`), 157 methods in
+  total; no new removed classes or events.
 
 ## [1.0.0] - 2026-12-11
 
